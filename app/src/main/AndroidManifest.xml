@@ -31,7 +31,7 @@
 
         <activity
             android:name=".ui.KeepAwakeActivity"
-            android:exported="false"
+            android:exported="true"
             android:launchMode="singleTop"
             android:theme="@android:style/Theme.DeviceDefault" />
 
@@ -50,4 +50,5 @@
     </application>
 
 </manifest>
+
 
