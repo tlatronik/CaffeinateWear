@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -21,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.tlatronik.caffeinate.data.CaffeineSession
 import kotlinx.coroutines.delay
 
 class KeepAwakeActivity : ComponentActivity() {
@@ -31,13 +31,13 @@ class KeepAwakeActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
 
-        val minutes = intent.getIntExtra(EXTRA_MINUTES, 0)
+        if (intent.hasExtra(EXTRA_MINUTES)) {
+            CaffeineSession.start(this, intent.getIntExtra(EXTRA_MINUTES, 0))
+        }
+
         setContent {
             MaterialTheme {
-                KeepAwakeScreen(
-                    minutes = minutes,
-                    onDone = { finish() },
-                )
+                KeepAwakeScreen(onDone = { finish() })
             }
         }
     }
@@ -45,46 +45,51 @@ class KeepAwakeActivity : ComponentActivity() {
     companion object {
         const val EXTRA_MINUTES = "minutes"
     }
-}
 
-@Composable
-private fun KeepAwakeScreen(minutes: Int, onDone: () -> Unit) {
-    val endAt = remember { System.currentTimeMillis() + minutes * 60_000L }
-    var remainingMillis by remember { mutableLongStateOf(minutes * 60_000L) }
-    var stopped by remember { mutableStateOf(false) }
+    @Composable
+    private fun KeepAwakeScreen(onDone: () -> Unit) {
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        val session = CaffeineSession.current(this)
 
-    LaunchedEffect(minutes) {
-        if (minutes == 0) return@LaunchedEffect
-        while (remainingMillis > 0 && !stopped) {
-            delay(1_000)
-            remainingMillis = (endAt - System.currentTimeMillis()).coerceAtLeast(0)
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(1_000)
+                now = System.currentTimeMillis()
+                if (CaffeineSession.current(this@KeepAwakeActivity) == null) {
+                    onDone()
+                    break
+                }
+            }
         }
-        if (!stopped) onDone()
-    }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = if (minutes == 0) "Awake" else "Awake ${formatRemaining(remainingMillis)}",
-            style = MaterialTheme.typography.title3,
-        )
-        Button(onClick = {
-            stopped = true
+        if (session == null) {
             onDone()
-        }) {
-            Text("Stop")
+            return
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = remainingLabel(session.endAt, now),
+                style = MaterialTheme.typography.title3,
+            )
+            Button(onClick = {
+                CaffeineSession.stop(this@KeepAwakeActivity)
+                onDone()
+            }) {
+                Text("Stop")
+            }
         }
     }
+
+    private fun remainingLabel(endAt: Long?, now: Long): String {
+        if (endAt == null) return "Awake · no timeout"
+        val total = ((endAt - now).coerceAtLeast(0) / 1000).toInt()
+        return "Awake %d:%02d".format(total / 60, total % 60)
+    }
 }
-
-private fun formatRemaining(millis: Long): String {
-    val total = (millis / 1000).toInt()
-    return "%d:%02d".format(total / 60, total % 60)
-}
-
-
