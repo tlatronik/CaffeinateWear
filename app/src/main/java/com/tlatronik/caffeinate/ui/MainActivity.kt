@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Button
@@ -66,11 +67,11 @@ class MainActivity : ComponentActivity() {
                     Button(
                         onClick = {
                             CaffeineSession.stop(this@MainActivity)
-                            now = System.currentTimeMillis()
+                            recreate()
                         },
-                        modifier = Modifier.padding(vertical = 2.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     ) {
-                        Text("Stop", style = MaterialTheme.typography.button)
+                        Text("Stop", style = MaterialTheme.typography.button, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -78,9 +79,9 @@ class MainActivity : ComponentActivity() {
                 val option = KeepAwakeOptions[index]
                 Button(
                     onClick = { onPick(option.minutes) },
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                 ) {
-                    Text(option.label, style = MaterialTheme.typography.caption1)
+                    Text(option.label, style = MaterialTheme.typography.caption1, textAlign = TextAlign.Center)
                 }
             }
         }
