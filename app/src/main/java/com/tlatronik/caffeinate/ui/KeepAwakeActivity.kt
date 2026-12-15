@@ -25,11 +25,6 @@ import kotlinx.coroutines.delay
 
 class KeepAwakeActivity : ComponentActivity() {
 
-    override fun onStop() {
-        super.onStop()
-        finish()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -91,4 +86,5 @@ private fun formatRemaining(millis: Long): String {
     val total = (millis / 1000).toInt()
     return "%d:%02d".format(total / 60, total % 60)
 }
+
 
