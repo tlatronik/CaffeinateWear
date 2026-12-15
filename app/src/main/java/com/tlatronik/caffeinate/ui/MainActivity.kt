@@ -54,26 +54,26 @@ class MainActivity : ComponentActivity() {
         val session = CaffeineSession.current(this)
 
         ScalingLazyColumn(modifier = Modifier.fillMaxSize()) {
-            if (session != null) {
-                item {
-                    Text(
-                        text = session.endAt?.let { end ->
-                            val total = ((end - now).coerceAtLeast(0) / 1000).toInt()
-                            "Awake %d:%02d".format(total / 60, total % 60)
-                        } ?: "Awake, no timeout",
-                        style = MaterialTheme.typography.caption1,
-                    )
-                }
-                item {
-                    Button(
-                        onClick = {
-                            CaffeineSession.stop(this@MainActivity)
-                            recreate()
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    ) {
-                        Text("Stop", style = MaterialTheme.typography.button, textAlign = TextAlign.Center)
-                    }
+            item {
+                Text(
+                    text = session?.endAt?.let { end ->
+                        val total = ((end - now).coerceAtLeast(0) / 1000).toInt()
+                        "Awake %d:%02d".format(total / 60, total % 60)
+                    } ?: if (session != null) "Awake, no timeout" else "Not running",
+                    style = MaterialTheme.typography.caption1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                Button(
+                    onClick = {
+                        CaffeineSession.stop(this@MainActivity)
+                        recreate()
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                ) {
+                    Text("Stop", style = MaterialTheme.typography.button, textAlign = TextAlign.Center)
                 }
             }
             items(count = KeepAwakeOptions.size) { index ->
@@ -88,4 +88,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 
