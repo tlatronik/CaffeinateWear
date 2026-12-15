@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,25 +28,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                MainScreen(
-                    onPick = { minutes ->
-                        startActivity(
-                            Intent(this, KeepAwakeActivity::class.java)
-                                .putExtra(KeepAwakeActivity.EXTRA_MINUTES, minutes),
-                        )
-                    },
-                    onOpenSession = {
-                        startActivity(Intent(this, KeepAwakeActivity::class.java))
-                    },
-                )
+                MainScreen(onPick = { minutes ->
+                    startActivity(
+                        Intent(this, KeepAwakeActivity::class.java)
+                            .putExtra(KeepAwakeActivity.EXTRA_MINUTES, minutes),
+                    )
+                })
             }
         }
     }
 
     @Composable
-    private fun MainScreen(onPick: (Int) -> Unit, onOpenSession: () -> Unit) {
+    private fun MainScreen(onPick: (Int) -> Unit) {
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-        val session = CaffeineSession.current(this)
 
         LaunchedEffect(Unit) {
             while (true) {
@@ -56,23 +49,28 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val session = CaffeineSession.current(this)
+
         ScalingLazyColumn(modifier = Modifier.fillMaxSize()) {
             if (session != null) {
                 item {
                     Text(
                         text = session.endAt?.let { end ->
                             val total = ((end - now).coerceAtLeast(0) / 1000).toInt()
-                            "Awake %d:%02d left".format(total / 60, total % 60)
-                        } ?: "Awake · no timeout",
-                        style = MaterialTheme.typography.body1,
+                            "Awake %d:%02d".format(total / 60, total % 60)
+                        } ?: "Awake, no timeout",
+                        style = MaterialTheme.typography.caption1,
                     )
                 }
                 item {
                     Button(
-                        onClick = onOpenSession,
-                        modifier = Modifier.padding(vertical = 4.dp),
+                        onClick = {
+                            CaffeineSession.stop(this@MainActivity)
+                            now = System.currentTimeMillis()
+                        },
+                        modifier = Modifier.padding(vertical = 2.dp),
                     ) {
-                        Text("View / Stop")
+                        Text("Stop", style = MaterialTheme.typography.button)
                     }
                 }
             }
@@ -80,12 +78,11 @@ class MainActivity : ComponentActivity() {
                 val option = KeepAwakeOptions[index]
                 Button(
                     onClick = { onPick(option.minutes) },
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    modifier = Modifier.padding(vertical = 2.dp),
                 ) {
-                    Text(option.label)
+                    Text(option.label, style = MaterialTheme.typography.caption1)
                 }
             }
         }
     }
 }
-
